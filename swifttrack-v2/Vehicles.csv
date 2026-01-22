@@ -1,0 +1,5 @@
+vehicle_id,driver_id,registration_number,vehicle_type,make_model,capacity_kg,fuel_type,status,last_service_date
+1,5,AB12CDE,van,Ford Transit,1000,diesel,active,2024-01-10
+2,6,FG34HIJ,truck,Mercedes Sprinter,1500,diesel,active,2024-01-05
+3,5,KL56MNO,van,Volkswagen Crafter,1200,diesel,maintenance,2023-12-20
+4,6,PQ78RST,van,Renault Master,1100,diesel,active,2024-01-12

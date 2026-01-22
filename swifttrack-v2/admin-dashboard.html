@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - SwiftTrack Pro</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header admin">
+        <div class="header-content">
+            <div class="header-left">
+                <div class="logo">🛡️</div>
+                <div class="header-title">
+                    <h1>Administrator Panel</h1>
+                    <p>System Management & Control</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="user-info" id="userInfo">
+                    <div class="user-name">Loading...</div>
+                    <div class="user-role">Administrator</div>
+                </div>
+                <button class="btn-logout" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+            <div class="stat-card admin">
+                <div class="stat-icon">📦</div>
+                <div class="stat-label">Total Deliveries</div>
+                <div class="stat-value" id="totalDeliveries">0</div>
+            </div>
+            <div class="stat-card admin">
+                <div class="stat-icon">👥</div>
+                <div class="stat-label">Total Users</div>
+                <div class="stat-value" id="totalUsers">0</div>
+            </div>
+            <div class="stat-card admin">
+                <div class="stat-icon">🚚</div>
+                <div class="stat-label">Active Drivers</div>
+                <div class="stat-value" id="activeDrivers">0</div>
+            </div>
+            <div class="stat-card admin">
+                <div class="stat-icon">✅</div>
+                <div class="stat-label">Completed Today</div>
+                <div class="stat-value" id="completedToday">0</div>
+            </div>
+        </div>
+
+        <!-- All Deliveries -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <div class="card-title-icon admin">📋</div>
+                    <span>All Deliveries</span>
+                </div>
+                <span class="badge badge-info" id="deliveryCount">0 Total</span>
+            </div>
+            <div class="table-container">
+                <table id="deliveriesTable">
+                    <thead>
+                        <tr>
+                            <th>Delivery ID</th>
+                            <th>Customer</th>
+                            <th>From → To</th>
+                            <th>Status</th>
+                            <th>Driver</th>
+                            <th>Priority</th>
+                            <th>ETA</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="deliveriesTableBody">
+                        <tr>
+                            <td colspan="8" style="text-align: center; padding: 2rem;">
+                                Loading deliveries...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- All Users -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <div class="card-title-icon admin">👥</div>
+                    <span>System Users</span>
+                </div>
+                <span class="badge badge-success" id="userCount">0 Users</span>
+            </div>
+            <div class="table-container">
+                <table id="usersTable">
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody">
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 2rem;">
+                                Loading users...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Update Delivery Modal -->
+    <div id="updateModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Update Delivery</h2>
+                <button class="modal-close" onclick="closeUpdateModal()">&times;</button>
+            </div>
+            <form id="updateForm">
+                <input type="hidden" id="updateDeliveryId">
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select id="updateStatus" class="form-select">
+                        <option value="pending">Pending</option>
+                        <option value="in-transit">In Transit</option>
+                        <option value="delivered">Delivered</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Assign Driver</label>
+                    <select id="updateDriver" class="form-select">
+                        <option value="">Not assigned</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary admin">Update</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeUpdateModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        let currentUser = null;
+        let allDeliveries = [];
+        let allUsers = [];
+        let drivers = [];
+
+        // Check authentication
+        window.addEventListener('load', async function() {
+            currentUser = checkAuth();
+            if (!currentUser || currentUser.role !== 'admin') {
+                showNotification('Access denied. Admin only.', 'error');
+                setTimeout(() => logout(), 1500);
+                return;
+            }
+
+            // Display user info
+            document.getElementById('userInfo').innerHTML = `
+                <div class="user-name">${currentUser.full_name}</div>
+                <div class="user-role">Administrator</div>
+            `;
+
+            // Load data
+            await loadData();
+        });
+
+        async function loadData() {
+            try {
+                // Load deliveries
+                allDeliveries = await getAllDeliveries();
+                displayDeliveries(allDeliveries);
+
+                // Load users
+                allUsers = await getAllUsers();
+                displayUsers(allUsers);
+
+                // Load drivers for assignment
+                drivers = await getUsersByRole('driver');
+                populateDriverSelect();
+
+                // Load statistics
+                const stats = await getStats();
+                if (stats) {
+                    document.getElementById('totalDeliveries').textContent = stats.total_deliveries || 0;
+                    document.getElementById('completedToday').textContent = stats.delivered || 0;
+                }
+
+                document.getElementById('totalUsers').textContent = allUsers.length;
+                document.getElementById('activeDrivers').textContent = drivers.filter(d => d.status === 'active').length;
+
+            } catch (error) {
+                console.error('Error loading data:', error);
+                showNotification('Error loading data', 'error');
+            }
+        }
+
+        function displayDeliveries(deliveries) {
+            const tbody = document.getElementById('deliveriesTableBody');
+            document.getElementById('deliveryCount').textContent = `${deliveries.length} Total`;
+
+            if (deliveries.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem;">No deliveries found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = deliveries.map(delivery => `
+                <tr>
+                    <td><strong>${delivery.delivery_id}</strong></td>
+                    <td>${delivery.customer_name}</td>
+                    <td>
+                        <div style="font-size: 0.875rem;">
+                            <div>📍 ${delivery.pickup_address.substring(0, 30)}...</div>
+                            <div style="margin-top: 0.25rem;">🏠 ${delivery.delivery_address.substring(0, 30)}...</div>
+                        </div>
+                    </td>
+                    <td><span class="badge ${getStatusBadgeClass(delivery.status)}">${delivery.status}</span></td>
+                    <td>${delivery.driver_name || 'Unassigned'}</td>
+                    <td><span class="badge ${delivery.priority === 'urgent' ? 'badge-danger' : delivery.priority === 'high' ? 'badge-warning' : 'badge-secondary'}">${delivery.priority || 'normal'}</span></td>
+                    <td>${formatDate(delivery.estimated_delivery)}</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary admin" onclick="openUpdateModal('${delivery.delivery_id}')">
+                            Edit
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function displayUsers(users) {
+            const tbody = document.getElementById('usersTableBody');
+            document.getElementById('userCount').textContent = `${users.length} Users`;
+
+            if (users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem;">No users found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = users.map(user => `
+                <tr>
+                    <td><strong>${user.user_id}</strong></td>
+                    <td>${user.full_name}</td>
+                    <td>${user.email}</td>
+                    <td>${user.phone}</td>
+                    <td><span class="badge badge-info">${user.role}</span></td>
+                    <td><span class="badge ${user.status === 'active' ? 'badge-success' : 'badge-danger'}">${user.status}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function populateDriverSelect() {
+            const select = document.getElementById('updateDriver');
+            select.innerHTML = '<option value="">Not assigned</option>' + 
+                drivers.map(driver => `<option value="${driver.user_id}">${driver.full_name}</option>`).join('');
+        }
+
+        function openUpdateModal(deliveryId) {
+            const delivery = allDeliveries.find(d => d.delivery_id === deliveryId);
+            if (!delivery) return;
+
+            document.getElementById('updateDeliveryId').value = deliveryId;
+            document.getElementById('updateStatus').value = delivery.status;
+            document.getElementById('updateDriver').value = delivery.driver_id || '';
+
+            document.getElementById('updateModal').classList.add('show');
+        }
+
+        function closeUpdateModal() {
+            document.getElementById('updateModal').classList.remove('show');
+        }
+
+        document.getElementById('updateForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const deliveryId = document.getElementById('updateDeliveryId').value;
+            const status = document.getElementById('updateStatus').value;
+            const driverId = document.getElementById('updateDriver').value;
+
+            const driverName = driverId ? drivers.find(d => d.user_id === driverId)?.full_name : 'Not assigned yet';
+
+            const updateData = {
+                status: status,
+                driver_id: driverId,
+                driver_name: driverName
+            };
+
+            const result = await updateDelivery(deliveryId, updateData);
+
+            if (result.success) {
+                showNotification('Delivery updated successfully!', 'success');
+                closeUpdateModal();
+                await loadData(); // Reload data
+            } else {
+                showNotification('Failed to update delivery', 'error');
+            }
+        });
+
+        // Close modal when clicking outside
+        document.getElementById('updateModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeUpdateModal();
+            }
+        });
+    </script>
+</body>
+</html>

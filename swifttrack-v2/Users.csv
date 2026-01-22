@@ -1,0 +1,7 @@
+user_id,username,password,full_name,email,phone,role,status,created_date,last_login
+1,admin,admin123,John Smith,admin@swifttrack.com,07700900001,admin,active,2024-01-01,2024-01-19
+2,manager1,manager123,Sarah Johnson,sarah@swifttrack.com,07700900002,manager,active,2024-01-01,2024-01-18
+3,supplier1,supplier123,Mike Wilson,mike@acmesupplies.com,07700900003,supplier,active,2024-01-05,2024-01-19
+4,customer1,customer123,Emma Davis,emma@example.com,07700900004,customer,active,2024-01-10,2024-01-17
+5,driver1,driver123,Tom Brown,tom@swifttrack.com,07700900005,driver,active,2024-01-01,2024-01-19
+6,driver2,driver123,Lisa Green,lisa@swifttrack.com,07700900006,driver,active,2024-01-02,2024-01-18

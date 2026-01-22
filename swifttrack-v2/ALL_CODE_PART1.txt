@@ -1,0 +1,380 @@
+# ═══════════════════════════════════════════════════════════════════
+# SWIFTTRACK PRO - COMPLETE CODE PACKAGE
+# COPY & PASTE ALL FILES FROM THIS DOCUMENT
+# ═══════════════════════════════════════════════════════════════════
+
+This file contains ALL the code for SwiftTrack Pro.
+Simply copy each section and save it to the specified location.
+
+═══════════════════════════════════════════════════════════════════
+STEP 1: CREATE FOLDER STRUCTURE
+═══════════════════════════════════════════════════════════════════
+
+Open Command Prompt (CMD) and run these commands:
+
+mkdir C:\SwiftTrackAPI
+mkdir C:\SwiftTrackAPI\frontend
+mkdir C:\SwiftTrackAPI\frontend\css
+mkdir C:\SwiftTrackAPI\frontend\js
+
+═══════════════════════════════════════════════════════════════════
+FILE 1: app.py
+SAVE TO: C:\SwiftTrackAPI\app.py
+═══════════════════════════════════════════════════════════════════
+
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+from openpyxl import load_workbook
+from datetime import datetime
+import os
+
+app = Flask(__name__)
+CORS(app)
+
+EXCEL_FILE = 'swifttrack_data.xlsx'
+
+def load_excel():
+    if not os.path.exists(EXCEL_FILE):
+        return None
+    return load_workbook(EXCEL_FILE)
+
+def save_excel(wb):
+    wb.save(EXCEL_FILE)
+
+@app.route('/api/login', methods=['POST'])
+def login():
+    try:
+        data = request.json
+        username = data.get('username')
+        password = data.get('password')
+        
+        wb = load_excel()
+        if not wb:
+            return jsonify({'success': False, 'message': 'Database not found'}), 500
+        
+        users_sheet = wb['Users']
+        
+        for row in users_sheet.iter_rows(min_row=2, values_only=False):
+            if row[1].value == username and row[2].value == password:
+                user_data = {
+                    'user_id': row[0].value,
+                    'username': row[1].value,
+                    'role': row[3].value,
+                    'full_name': row[4].value,
+                    'email': row[5].value,
+                    'phone': row[6].value,
+                    'status': row[7].value
+                }
+                return jsonify({
+                    'success': True,
+                    'message': 'Login successful',
+                    'user': user_data
+                })
+        
+        return jsonify({'success': False, 'message': 'Invalid credentials'}), 401
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/deliveries', methods=['GET'])
+def get_deliveries():
+    try:
+        wb = load_excel()
+        if not wb:
+            return jsonify({'success': False, 'message': 'Database not found'}), 500
+        
+        deliveries_sheet = wb['Deliveries']
+        deliveries = []
+        
+        for row in deliveries_sheet.iter_rows(min_row=2, values_only=True):
+            delivery = {
+                'delivery_id': row[0], 'tracking_number': row[1], 'customer_id': row[2],
+                'customer_name': row[3], 'pickup_address': row[4], 'delivery_address': row[5],
+                'package_type': row[6], 'weight': row[7], 'status': row[8],
+                'driver_id': row[9], 'driver_name': row[10], 'estimated_delivery': row[11],
+                'created_date': row[12], 'priority': row[13], 'special_notes': row[14]
+            }
+            deliveries.append(delivery)
+        
+        return jsonify({'success': True, 'deliveries': deliveries})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/deliveries/customer/<customer_id>', methods=['GET'])
+def get_customer_deliveries(customer_id):
+    try:
+        wb = load_excel()
+        if not wb:
+            return jsonify({'success': False, 'message': 'Database not found'}), 500
+        
+        deliveries_sheet = wb['Deliveries']
+        deliveries = []
+        
+        for row in deliveries_sheet.iter_rows(min_row=2, values_only=True):
+            if row[2] == customer_id:
+                delivery = {
+                    'delivery_id': row[0], 'tracking_number': row[1], 'customer_id': row[2],
+                    'customer_name': row[3], 'pickup_address': row[4], 'delivery_address': row[5],
+                    'package_type': row[6], 'weight': row[7], 'status': row[8],
+                    'driver_id': row[9], 'driver_name': row[10], 'estimated_delivery': row[11],
+                    'created_date': row[12], 'priority': row[13], 'special_notes': row[14]
+                }
+                deliveries.append(delivery)
+        
+        return jsonify({'success': True, 'deliveries': deliveries})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/deliveries/driver/<driver_id>', methods=['GET'])
+def get_driver_deliveries(driver_id):
+    try:
+        wb = load_excel()
+        if not wb:
+            return jsonify({'success': False, 'message': 'Database not found'}), 500
+        
+        deliveries_sheet = wb['Deliveries']
+        deliveries = []
+        
+        for row in deliveries_sheet.iter_rows(min_row=2, values_only=True):
+            if row[9] == driver_id:
+                delivery = {
+                    'delivery_id': row[0], 'tracking_number': row[1], 'customer_id': row[2],
+                    'customer_name': row[3], 'pickup_address': row[4], 'delivery_address': row[5],
+                    'package_type': row[6], 'weight': row[7], 'status': row[8],
+                    'driver_id': row[9], 'driver_name': row[10], 'estimated_delivery': row[11],
+                    'created_date': row[12], 'priority': row[13], 'special_notes': row[14]
+                }
+                deliveries.append(delivery)
+        
+        return jsonify({'success': True, 'deliveries': deliveries})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/deliveries/create', methods=['POST'])
+def create_delivery():
+    try:
+        data = request.json
+        wb = load_excel()
+        if not wb:
+            return jsonify({'success': False, 'message': 'Database not found'}), 500
+        
+        deliveries_sheet = wb['Deliveries']
+        settings_sheet = wb['Settings']
+        
+        next_id = None
+        for row in settings_sheet.iter_rows(min_row=2, values_only=False):
+            if row[0].value == 'next_delivery_id':
+                next_id = int(row[1].value)
+                row[1].value = next_id + 1
+                break
+        
+        delivery_id = f"DEL-{next_id}"
+        tracking_number = f"STK-2024-{next_id}"
+        
+        new_row = [
+            delivery_id, tracking_number, data.get('customer_id'), data.get('customer_name'),
+            data.get('pickup_address'), data.get('delivery_address'), data.get('package_type'),
+            data.get('weight'), 'pending', '', 'Not assigned yet', data.get('estimated_delivery'),
+            datetime.now().strftime('%Y-%m-%d %H:%M'), data.get('priority', 'normal'),
+            data.get('special_notes', '')
+        ]
+        
+        deliveries_sheet.append(new_row)
+        save_excel(wb)
+        
+        return jsonify({
+            'success': True, 'message': 'Delivery created successfully',
+            'delivery_id': delivery_id, 'tracking_number': tracking_number
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/deliveries/update/<delivery_id>', methods=['PUT'])
+def update_delivery(delivery_id):
+    try:
+        data = request.json
+        wb = load_excel()
+        if not wb:
+            return jsonify({'success': False, 'message': 'Database not found'}), 500
+        
+        deliveries_sheet = wb['Deliveries']
+        found = False
+        
+        for row in deliveries_sheet.iter_rows(min_row=2, values_only=False):
+            if row[0].value == delivery_id:
+                if 'status' in data: row[8].value = data['status']
+                if 'driver_id' in data: row[9].value = data['driver_id']
+                if 'driver_name' in data: row[10].value = data['driver_name']
+                if 'estimated_delivery' in data: row[11].value = data['estimated_delivery']
+                if 'special_notes' in data: row[14].value = data['special_notes']
+                found = True
+                break
+        
+        if found:
+            save_excel(wb)
+            return jsonify({'success': True, 'message': 'Delivery updated successfully'})
+        else:
+            return jsonify({'success': False, 'message': 'Delivery not found'}), 404
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/users', methods=['GET'])
+def get_users():
+    try:
+        wb = load_excel()
+        if not wb:
+            return jsonify({'success': False, 'message': 'Database not found'}), 500
+        
+        users_sheet = wb['Users']
+        users = []
+        
+        for row in users_sheet.iter_rows(min_row=2, values_only=True):
+            user = {
+                'user_id': row[0], 'username': row[1], 'role': row[3],
+                'full_name': row[4], 'email': row[5], 'phone': row[6], 'status': row[7]
+            }
+            users.append(user)
+        
+        return jsonify({'success': True, 'users': users})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/users/role/<role>', methods=['GET'])
+def get_users_by_role(role):
+    try:
+        wb = load_excel()
+        if not wb:
+            return jsonify({'success': False, 'message': 'Database not found'}), 500
+        
+        users_sheet = wb['Users']
+        users = []
+        
+        for row in users_sheet.iter_rows(min_row=2, values_only=True):
+            if row[3] == role:
+                user = {
+                    'user_id': row[0], 'username': row[1], 'role': row[3],
+                    'full_name': row[4], 'email': row[5], 'phone': row[6], 'status': row[7]
+                }
+                users.append(user)
+        
+        return jsonify({'success': True, 'users': users})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/routes', methods=['GET'])
+def get_routes():
+    try:
+        wb = load_excel()
+        if not wb:
+            return jsonify({'success': False, 'message': 'Database not found'}), 500
+        
+        routes_sheet = wb['Routes']
+        routes = []
+        
+        for row in routes_sheet.iter_rows(min_row=2, values_only=True):
+            route = {
+                'route_id': row[0], 'route_name': row[1], 'driver_id': row[2],
+                'driver_name': row[3], 'delivery_ids': row[4], 'total_deliveries': row[5],
+                'completed': row[6], 'status': row[7], 'start_time': row[8],
+                'estimated_completion': row[9]
+            }
+            routes.append(route)
+        
+        return jsonify({'success': True, 'routes': routes})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/notifications/<user_id>', methods=['GET'])
+def get_notifications(user_id):
+    try:
+        wb = load_excel()
+        if not wb:
+            return jsonify({'success': False, 'message': 'Database not found'}), 500
+        
+        notifications_sheet = wb['Notifications']
+        notifications = []
+        
+        for row in notifications_sheet.iter_rows(min_row=2, values_only=True):
+            if row[1] == user_id:
+                notification = {
+                    'notification_id': row[0], 'user_id': row[1], 'message': row[2],
+                    'type': row[3], 'created_date': row[4], 'is_read': row[5]
+                }
+                notifications.append(notification)
+        
+        return jsonify({'success': True, 'notifications': notifications})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/api/stats', methods=['GET'])
+def get_stats():
+    try:
+        wb = load_excel()
+        if not wb:
+            return jsonify({'success': False, 'message': 'Database not found'}), 500
+        
+        deliveries_sheet = wb['Deliveries']
+        total = pending = in_transit = delivered = 0
+        
+        for row in deliveries_sheet.iter_rows(min_row=2, values_only=True):
+            total += 1
+            status = row[8]
+            if status == 'pending': pending += 1
+            elif status == 'in-transit': in_transit += 1
+            elif status == 'delivered': delivered += 1
+        
+        stats = {
+            'total_deliveries': total, 'pending': pending,
+            'in_transit': in_transit, 'delivered': delivered
+        }
+        
+        return jsonify({'success': True, 'stats': stats})
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+@app.route('/', methods=['GET'])
+def home():
+    return jsonify({
+        'message': 'SwiftTrack Pro API is running!',
+        'version': '1.0',
+        'endpoints': {
+            'login': '/api/login', 'deliveries': '/api/deliveries',
+            'users': '/api/users', 'routes': '/api/routes',
+            'notifications': '/api/notifications/<user_id>', 'stats': '/api/stats'
+        }
+    })
+
+if __name__ == '__main__':
+    app.run(debug=True, host='0.0.0.0', port=5000)
+
+
+═══════════════════════════════════════════════════════════════════
+FILE 2: requirements.txt
+SAVE TO: C:\SwiftTrackAPI\requirements.txt
+═══════════════════════════════════════════════════════════════════
+
+flask==3.0.0
+openpyxl==3.1.2
+flask-cors==4.0.0
+
+
+═══════════════════════════════════════════════════════════════════
+NEXT: Download the remaining files
+═══════════════════════════════════════════════════════════════════
+
+The HTML, CSS, and JS files are too large for one document.
+
+PLEASE SCROLL UP AND LOOK FOR THESE FILES IN THE LEFT SIDEBAR:
+- login.html
+- admin-dashboard.html
+- customer-dashboard.html
+- driver-dashboard.html
+- manager-dashboard.html
+- supplier-dashboard.html
+- styles.css
+- api.js
+
+CLICK ON EACH FILE NAME to see its contents, then copy and paste!
+
+If you still can't see them, I'll create them in smaller parts in the next message.
+
+═══════════════════════════════════════════════════════════════════
