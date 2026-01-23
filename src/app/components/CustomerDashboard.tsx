@@ -11,15 +11,16 @@ interface CustomerDashboardProps {
 }
 
 export function CustomerDashboard({ onLogout, currentUser }: CustomerDashboardProps) {
-  const orders = [
+  const [orders, setOrders] = useState([
     { id: 'ORD001', items: 3, status: 'Delivered', date: '2025-01-18', total: '£299.99' },
     { id: 'ORD002', items: 2, status: 'In Transit', date: '2025-01-20', total: '£149.99', eta: '2 hours', location: { lat: 51.5074, lng: -0.1278, address: 'Currently near Oxford Street, London' } },
     { id: 'ORD003', items: 5, status: 'Processing', date: '2025-01-21', total: '£450.00' },
-  ];
+  ]);
 
   const [showTrackingModal, setShowTrackingModal] = useState(false);
   const [showBookDeliveryModal, setShowBookDeliveryModal] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
+  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [newDelivery, setNewDelivery] = useState({
     fromAddress: '',
     toAddress: '',
@@ -29,6 +30,16 @@ export function CustomerDashboard({ onLogout, currentUser }: CustomerDashboardPr
   });
   const [orderCount, setOrderCount] = useState(3);
 
+  // Filter orders based on status
+  const filteredOrders = statusFilter === 'all' 
+    ? orders 
+    : orders.filter(order => order.status === statusFilter);
+
+  // Calculate counts
+  const inTransitCount = orders.filter(o => o.status === 'In Transit').length;
+  const deliveredCount = orders.filter(o => o.status === 'Delivered').length;
+  const processingCount = orders.filter(o => o.status === 'Processing').length;
+
   const openTrackingModal = (order: any) => {
     setSelectedOrder(order);
     setShowTrackingModal(true);
@@ -36,9 +47,19 @@ export function CustomerDashboard({ onLogout, currentUser }: CustomerDashboardPr
 
   const handleBookDelivery = () => {
     if (newDelivery.fromAddress && newDelivery.toAddress && newDelivery.weight) {
+      const newOrderId = `ORD00${orderCount + 1}`;
+      const newOrder = {
+        id: newOrderId,
+        items: parseInt(newDelivery.weight) > 10 ? 5 : 2, // Mock: larger weight = more items
+        status: 'Processing',
+        date: new Date().toISOString().split('T')[0],
+        total: `£${(parseFloat(newDelivery.weight) * 10).toFixed(2)}`, // Mock: £10 per kg
+      };
+      
+      setOrders([...orders, newOrder]);
       setOrderCount(orderCount + 1);
       setShowBookDeliveryModal(false);
-      alert(`✅ Delivery Booked Successfully!\n\nFrom: ${newDelivery.fromAddress}\nTo: ${newDelivery.toAddress}\nWeight: ${newDelivery.weight}\nPhone: ${newDelivery.phone}\n\nOrder ID: ORD00${orderCount + 1}\n\nTotal Orders: ${orderCount + 1}`);
+      alert(`✅ Delivery Booked Successfully!\n\nFrom: ${newDelivery.fromAddress}\nTo: ${newDelivery.toAddress}\nWeight: ${newDelivery.weight}kg\nPhone: ${newDelivery.phone}\n\nOrder ID: ${newOrderId}\n\nYour order has been added to "My Orders" below!`);
       setNewDelivery({
         fromAddress: '',
         toAddress: '',
@@ -78,7 +99,10 @@ export function CustomerDashboard({ onLogout, currentUser }: CustomerDashboardPr
         {/* Stats */}
         <div className="grid grid-cols-4 gap-6 mb-8" style={{ pointerEvents: 'auto' }}>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-            <Card className="p-6 bg-white border-l-4 border-l-indigo-500">
+            <Card 
+              className={`p-6 bg-white border-l-4 border-l-indigo-500 cursor-pointer hover:shadow-lg transition-shadow ${statusFilter === 'all' ? 'ring-2 ring-indigo-500' : ''}`}
+              onClick={() => setStatusFilter('all')}
+            >
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-gray-600 text-sm font-medium">Total Orders</p>
@@ -90,11 +114,14 @@ export function CustomerDashboard({ onLogout, currentUser }: CustomerDashboardPr
           </motion.div>
 
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-            <Card className="p-6 bg-white border-l-4 border-l-blue-500">
+            <Card 
+              className={`p-6 bg-white border-l-4 border-l-blue-500 cursor-pointer hover:shadow-lg transition-shadow ${statusFilter === 'In Transit' ? 'ring-2 ring-blue-500' : ''}`}
+              onClick={() => setStatusFilter('In Transit')}
+            >
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-gray-600 text-sm font-medium">In Transit</p>
-                  <p className="text-3xl font-bold text-gray-900 mt-1">1</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-1">{inTransitCount}</p>
                 </div>
                 <Truck className="w-12 h-12 text-blue-500" />
               </div>
@@ -102,11 +129,14 @@ export function CustomerDashboard({ onLogout, currentUser }: CustomerDashboardPr
           </motion.div>
 
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-            <Card className="p-6 bg-white border-l-4 border-l-green-500">
+            <Card 
+              className={`p-6 bg-white border-l-4 border-l-green-500 cursor-pointer hover:shadow-lg transition-shadow ${statusFilter === 'Delivered' ? 'ring-2 ring-green-500' : ''}`}
+              onClick={() => setStatusFilter('Delivered')}
+            >
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-gray-600 text-sm font-medium">Delivered</p>
-                  <p className="text-3xl font-bold text-gray-900 mt-1">1</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-1">{deliveredCount}</p>
                 </div>
                 <CheckCircle className="w-12 h-12 text-green-500" />
               </div>
@@ -114,11 +144,14 @@ export function CustomerDashboard({ onLogout, currentUser }: CustomerDashboardPr
           </motion.div>
 
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
-            <Card className="p-6 bg-white border-l-4 border-l-purple-500">
+            <Card 
+              className={`p-6 bg-white border-l-4 border-l-purple-500 cursor-pointer hover:shadow-lg transition-shadow ${statusFilter === 'Processing' ? 'ring-2 ring-purple-500' : ''}`}
+              onClick={() => setStatusFilter('Processing')}
+            >
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-gray-600 text-sm font-medium">Processing</p>
-                  <p className="text-3xl font-bold text-gray-900 mt-1">1</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-1">{processingCount}</p>
                 </div>
                 <Clock className="w-12 h-12 text-purple-500" />
               </div>
@@ -145,7 +178,7 @@ export function CustomerDashboard({ onLogout, currentUser }: CustomerDashboardPr
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {orders.map((order, index) => (
+                {filteredOrders.map((order, index) => (
                   <tr
                     key={order.id}
                     className="hover:bg-gray-50"

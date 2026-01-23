@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { Package, Plus, CheckCircle, Truck, LogOut, TrendingUp, AlertCircle } from 'lucide-react';
+import { Package, CheckCircle, Truck, LogOut, AlertCircle } from 'lucide-react';
 import { Button } from '@/app/components/ui/button';
 import { Card } from '@/app/components/ui/card';
 import { Badge } from '@/app/components/ui/badge';
-import { Input } from '@/app/components/ui/input';
-import { Label } from '@/app/components/ui/label';
-import { toast } from 'sonner';
 
 interface SupplierDashboardProps {
   onLogout: () => void;
@@ -14,8 +11,7 @@ interface SupplierDashboardProps {
 }
 
 export function SupplierDashboard({ onLogout, currentUser }: SupplierDashboardProps) {
-  const [showAddDelivery, setShowAddDelivery] = useState(false);
-  const [deliveries, setDeliveries] = useState([
+  const [deliveries] = useState([
     { id: 'D001', customer: 'ABC Corp', status: 'Pending', items: 25, date: '2025-01-21' },
     { id: 'D002', customer: 'XYZ Ltd', status: 'In Transit', items: 15, date: '2025-01-20' },
     { id: 'D003', customer: 'Tech Solutions', status: 'Delivered', items: 30, date: '2025-01-19' },
@@ -106,17 +102,6 @@ export function SupplierDashboard({ onLogout, currentUser }: SupplierDashboardPr
               </div>
             </Card>
           </motion.div>
-        </div>
-
-        {/* Actions */}
-        <div className="mb-8">
-          <button 
-            onClick={() => alert('➕ Add New Delivery\n\nOpening delivery creation form...\n(This would open a form to add delivery details)')} 
-            className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium flex items-center gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            Add New Delivery
-          </button>
         </div>
 
         {/* Deliveries Table */}
