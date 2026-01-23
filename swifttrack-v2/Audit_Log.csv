@@ -1,9 +1,0 @@
-log_id,user_id,action,table_name,record_id,old_value,new_value,timestamp
-1,1,UPDATE,Deliveries,1,status: pending,status: in_transit,2024-01-18 10:30:00
-2,5,UPDATE,Deliveries,2,status: in_transit,status: delivered,2024-01-18 15:45:00
-3,2,CREATE,Deliveries,3,NULL,status: pending,2024-01-19 09:15:00
-4,5,UPDATE,Deliveries,4,status: pending,status: picked_up,2024-01-18 11:20:00
-5,1,UPDATE,Users,6,status: inactive,status: active,2024-01-02 14:00:00
-6,6,UPDATE,Deliveries,5,status: pending,status: in_transit,2024-01-18 12:45:00
-7,2,CREATE,Customers,10,NULL,customer added,2024-01-11 10:00:00
-8,5,UPDATE,Deliveries,9,status: in_transit,status: delivered,2024-01-18 16:30:00

@@ -1,6 +1,0 @@
-route_id,route_name,start_location,end_location,distance_km,estimated_duration_hours,status,assigned_driver_id
-1,London-Manchester,London,Manchester,320,4.5,active,5
-2,Birmingham-Liverpool,Birmingham,Liverpool,160,2.5,active,6
-3,Leeds-Bristol,Leeds,Bristol,350,5.0,active,5
-4,Glasgow-Edinburgh,Glasgow,Edinburgh,75,1.5,active,6
-5,Cardiff-Newcastle,Cardiff,Newcastle,450,6.0,active,5

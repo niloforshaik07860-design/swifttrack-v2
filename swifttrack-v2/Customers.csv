@@ -1,6 +1,0 @@
-customer_id,customer_name,company_name,email,phone,address,city,postcode,country,status,created_date
-4,Emma Davis,Davis Retail Ltd,emma@example.com,07700900004,456 Park Ave,Manchester,M1 1AA,UK,active,2024-01-10
-7,Oliver Taylor,Tech Solutions UK,oliver@techsol.com,07700900007,789 Tech Park,London,SW1A 1AA,UK,active,2024-01-12
-8,Sophia Martin,Martin Imports,sophia@martinimports.com,07700900008,321 Trade St,Birmingham,B1 1AA,UK,active,2024-01-15
-9,Jack Wilson,Wilson Wholesale,jack@wilsonwholesale.com,07700900009,654 Commerce Rd,Leeds,LS1 1AA,UK,active,2024-01-08
-10,Emily Clark,Clark Distribution,emily@clarkdist.com,07700900010,987 Market St,Liverpool,L1 1AA,UK,active,2024-01-11
