@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Dashboard - SwiftTrack Pro</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header driver">
+        <div class="header-content">
+            <div class="header-left">
+                <div class="logo">🚗</div>
+                <div class="header-title">
+                    <h1>Driver Dashboard</h1>
+                    <p>Today's Deliveries & Routes</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="user-info" id="userInfo">
+                    <div class="user-name">Loading...</div>
+                    <div class="user-role">Driver</div>
+                </div>
+                <button class="btn-logout" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+            <div class="stat-card driver">
+                <div class="stat-icon">📦</div>
+                <div class="stat-label">Total Deliveries</div>
+                <div class="stat-value" id="totalDeliveries">0</div>
+            </div>
+            <div class="stat-card driver">
+                <div class="stat-icon">✅</div>
+                <div class="stat-label">Completed</div>
+                <div class="stat-value" id="completedCount">0</div>
+            </div>
+            <div class="stat-card driver">
+                <div class="stat-icon">⏳</div>
+                <div class="stat-label">Remaining</div>
+                <div class="stat-value" id="remainingCount">0</div>
+            </div>
+            <div class="stat-card driver">
+                <div class="stat-icon">⭐</div>
+                <div class="stat-label">Rating</div>
+                <div class="stat-value">4.9</div>
+            </div>
+        </div>
+
+        <!-- My Deliveries -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <div class="card-title-icon driver">📋</div>
+                    <span>My Deliveries</span>
+                </div>
+                <span class="badge badge-info" id="deliveryCount">0 Assigned</span>
+            </div>
+            <div id="deliveriesContainer">
+                <p style="text-align: center; padding: 2rem; color: #6b7280;">
+                    Loading your deliveries...
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delivery Actions Modal -->
+    <div id="actionsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Delivery Actions</h2>
+                <button class="modal-close" onclick="closeActionsModal()">&times;</button>
+            </div>
+            <div id="deliveryDetails" style="margin-bottom: 1.5rem;">
+                <!-- Details populated here -->
+            </div>
+            <div style="display: grid; gap: 1rem;">
+                <button class="btn btn-primary driver" onclick="handleNavigate()">
+                    📍 Navigate to Location
+                </button>
+                <button class="btn btn-primary driver" onclick="handleCall()">
+                    📞 Call Customer
+                </button>
+                <button class="btn btn-success" onclick="handleMarkDelivered()">
+                    ✅ Mark as Delivered
+                </button>
+                <button class="btn btn-danger" onclick="handleReportIssue()">
+                    ⚠️ Report Issue
+                </button>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeActionsModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        let currentUser = null;
+        let myDeliveries = [];
+        let selectedDelivery = null;
+
+        window.addEventListener('load', async function() {
+            currentUser = checkAuth();
+            if (!currentUser || currentUser.role !== 'driver') {
+                showNotification('Access denied. Driver only.', 'error');
+                setTimeout(() => logout(), 1500);
+                return;
+            }
+
+            document.getElementById('userInfo').innerHTML = `
+                <div class="user-name">${currentUser.full_name}</div>
+                <div class="user-role">Driver</div>
+            `;
+
+            await loadDeliveries();
+        });
+
+        async function loadDeliveries() {
+            try {
+                myDeliveries = await getDriverDeliveries(currentUser.user_id);
+                displayDeliveries(myDeliveries);
+                updateStats(myDeliveries);
+            } catch (error) {
+                console.error('Error loading deliveries:', error);
+                showNotification('Error loading deliveries', 'error');
+            }
+        }
+
+        function updateStats(deliveries) {
+            const total = deliveries.length;
+            const completed = deliveries.filter(d => d.status === 'delivered').length;
+            const remaining = total - completed;
+
+            document.getElementById('totalDeliveries').textContent = total;
+            document.getElementById('completedCount').textContent = completed;
+            document.getElementById('remainingCount').textContent = remaining;
+        }
+
+        function displayDeliveries(deliveries) {
+            const container = document.getElementById('deliveriesContainer');
+            document.getElementById('deliveryCount').textContent = `${deliveries.length} Assigned`;
+
+            if (deliveries.length === 0) {
+                container.innerHTML = `
+                    <p style="text-align: center; padding: 2rem; color: #6b7280;">
+                        No deliveries assigned yet.
+                    </p>
+                `;
+                return;
+            }
+
+            container.innerHTML = deliveries.map(delivery => `
+                <div class="delivery-card">
+                    <div class="delivery-header">
+                        <div class="delivery-id">${delivery.delivery_id}</div>
+                        <span class="badge ${getStatusBadgeClass(delivery.status)}">${delivery.status.replace('-', ' ').toUpperCase()}</span>
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <div style="font-size: 0.875rem; color: #6b7280;">Customer: <strong>${delivery.customer_name}</strong></div>
+                        <div style="font-size: 0.875rem; color: #6b7280;">${delivery.package_type} • ${delivery.weight}</div>
+                    </div>
+                    <div class="delivery-body">
+                        <div class="delivery-info">
+                            <div class="delivery-info-icon">📍</div>
+                            <div>
+                                <div class="delivery-info-label">Pickup</div>
+                                <div class="delivery-info-value">${delivery.pickup_address.substring(0, 35)}...</div>
+                            </div>
+                        </div>
+                        <div class="delivery-info">
+                            <div class="delivery-info-icon">🏠</div>
+                            <div>
+                                <div class="delivery-info-label">Delivery</div>
+                                <div class="delivery-info-value">${delivery.delivery_address.substring(0, 35)}...</div>
+                            </div>
+                        </div>
+                        <div class="delivery-info">
+                            <div class="delivery-info-icon">📅</div>
+                            <div>
+                                <div class="delivery-info-label">ETA</div>
+                                <div class="delivery-info-value">${formatDate(delivery.estimated_delivery)}</div>
+                            </div>
+                        </div>
+                        <div class="delivery-info">
+                            <div class="delivery-info-icon">⚠️</div>
+                            <div>
+                                <div class="delivery-info-label">Priority</div>
+                                <div class="delivery-info-value">${delivery.priority || 'normal'}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+                        <button class="btn btn-sm btn-primary driver" onclick='openActionsModal(${JSON.stringify(delivery).replace(/'/g, "&#39;")})'>
+                            Actions
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openActionsModal(delivery) {
+            selectedDelivery = delivery;
+            
+            document.getElementById('deliveryDetails').innerHTML = `
+                <div style="background: #f0fdf4; padding: 1rem; border-radius: 8px; border-left: 4px solid #10b981;">
+                    <div style="font-weight: 700; margin-bottom: 0.5rem;">${delivery.delivery_id}</div>
+                    <div style="font-size: 0.875rem;">Customer: ${delivery.customer_name}</div>
+                    <div style="font-size: 0.875rem; margin-top: 0.5rem;">📍 ${delivery.delivery_address}</div>
+                    ${delivery.special_notes ? `<div style="font-size: 0.875rem; margin-top: 0.5rem; font-style: italic;">Note: ${delivery.special_notes}</div>` : ''}
+                </div>
+            `;
+
+            document.getElementById('actionsModal').classList.add('show');
+        }
+
+        function closeActionsModal() {
+            document.getElementById('actionsModal').classList.remove('show');
+        }
+
+        function handleNavigate() {
+            showNotification(`Navigation started to ${selectedDelivery.delivery_address}`, 'info');
+        }
+
+        function handleCall() {
+            showNotification(`Calling ${selectedDelivery.customer_name}...`, 'info');
+        }
+
+        async function handleMarkDelivered() {
+            if (confirm(`Mark delivery ${selectedDelivery.delivery_id} as delivered?`)) {
+                const result = await updateDelivery(selectedDelivery.delivery_id, { status: 'delivered' });
+                if (result.success) {
+                    showNotification('Delivery marked as delivered!', 'success');
+                    closeActionsModal();
+                    await loadDeliveries();
+                } else {
+                    showNotification('Failed to update delivery', 'error');
+                }
+            }
+        }
+
+        function handleReportIssue() {
+            const issue = prompt('Describe the issue:');
+            if (issue) {
+                showNotification('Issue reported successfully!', 'success');
+            }
+        }
+
+        document.getElementById('actionsModal').addEventListener('click', function(e) {
+            if (e.target === this) closeActionsModal();
+        });
+    </script>
+</body>
+</html>

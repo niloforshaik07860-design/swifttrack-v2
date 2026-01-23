@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manager Dashboard - SwiftTrack Pro</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header manager">
+        <div class="header-content">
+            <div class="header-left">
+                <div class="logo">👥</div>
+                <div class="header-title">
+                    <h1>Manager Dashboard</h1>
+                    <p>Operations Management</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="user-info" id="userInfo">
+                    <div class="user-name">Loading...</div>
+                    <div class="user-role">Manager</div>
+                </div>
+                <button class="btn-logout" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+            <div class="stat-card manager">
+                <div class="stat-icon">📦</div>
+                <div class="stat-label">Total Deliveries</div>
+                <div class="stat-value" id="totalDeliveries">0</div>
+            </div>
+            <div class="stat-card manager">
+                <div class="stat-icon">⏳</div>
+                <div class="stat-label">Pending</div>
+                <div class="stat-value" id="pendingCount">0</div>
+            </div>
+            <div class="stat-card manager">
+                <div class="stat-icon">🚚</div>
+                <div class="stat-label">In Transit</div>
+                <div class="stat-value" id="inTransitCount">0</div>
+            </div>
+            <div class="stat-card manager">
+                <div class="stat-icon">✅</div>
+                <div class="stat-label">Delivered</div>
+                <div class="stat-value" id="deliveredCount">0</div>
+            </div>
+        </div>
+
+        <!-- Active Deliveries -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <div class="card-title-icon manager">📋</div>
+                    <span>Active Deliveries</span>
+                </div>
+                <span class="badge badge-info" id="deliveryCount">0 Active</span>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Delivery ID</th>
+                            <th>Customer</th>
+                            <th>Route</th>
+                            <th>Status</th>
+                            <th>Driver</th>
+                            <th>Priority</th>
+                            <th>ETA</th>
+                        </tr>
+                    </thead>
+                    <tbody id="deliveriesTableBody">
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 2rem;">
+                                Loading deliveries...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Driver Performance -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <div class="card-title-icon manager">🚗</div>
+                    <span>Driver Overview</span>
+                </div>
+                <span class="badge badge-success" id="driverCount">0 Drivers</span>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Driver</th>
+                            <th>Assigned Deliveries</th>
+                            <th>Completed</th>
+                            <th>In Progress</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="driversTableBody">
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 2rem;">
+                                Loading drivers...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        let currentUser = null;
+        let allDeliveries = [];
+        let allDrivers = [];
+
+        window.addEventListener('load', async function() {
+            currentUser = checkAuth();
+            if (!currentUser || currentUser.role !== 'manager') {
+                showNotification('Access denied. Manager only.', 'error');
+                setTimeout(() => logout(), 1500);
+                return;
+            }
+
+            document.getElementById('userInfo').innerHTML = `
+                <div class="user-name">${currentUser.full_name}</div>
+                <div class="user-role">Manager</div>
+            `;
+
+            await loadData();
+        });
+
+        async function loadData() {
+            try {
+                allDeliveries = await getAllDeliveries();
+                allDrivers = await getUsersByRole('driver');
+                
+                displayDeliveries(allDeliveries);
+                displayDrivers();
+                updateStats(allDeliveries);
+            } catch (error) {
+                console.error('Error loading data:', error);
+                showNotification('Error loading data', 'error');
+            }
+        }
+
+        function updateStats(deliveries) {
+            const total = deliveries.length;
+            const pending = deliveries.filter(d => d.status === 'pending').length;
+            const inTransit = deliveries.filter(d => d.status === 'in-transit').length;
+            const delivered = deliveries.filter(d => d.status === 'delivered').length;
+
+            document.getElementById('totalDeliveries').textContent = total;
+            document.getElementById('pendingCount').textContent = pending;
+            document.getElementById('inTransitCount').textContent = inTransit;
+            document.getElementById('deliveredCount').textContent = delivered;
+        }
+
+        function displayDeliveries(deliveries) {
+            const tbody = document.getElementById('deliveriesTableBody');
+            const activeDeliveries = deliveries.filter(d => d.status !== 'delivered');
+            document.getElementById('deliveryCount').textContent = `${activeDeliveries.length} Active`;
+
+            if (activeDeliveries.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem;">No active deliveries</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = activeDeliveries.map(delivery => `
+                <tr>
+                    <td><strong>${delivery.delivery_id}</strong></td>
+                    <td>${delivery.customer_name}</td>
+                    <td style="font-size: 0.875rem;">
+                        ${delivery.pickup_address.substring(0, 20)}... → ${delivery.delivery_address.substring(0, 20)}...
+                    </td>
+                    <td><span class="badge ${getStatusBadgeClass(delivery.status)}">${delivery.status}</span></td>
+                    <td>${delivery.driver_name || 'Unassigned'}</td>
+                    <td><span class="badge ${delivery.priority === 'urgent' ? 'badge-danger' : delivery.priority === 'high' ? 'badge-warning' : 'badge-secondary'}">${delivery.priority || 'normal'}</span></td>
+                    <td>${formatDate(delivery.estimated_delivery)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function displayDrivers() {
+            const tbody = document.getElementById('driversTableBody');
+            document.getElementById('driverCount').textContent = `${allDrivers.length} Drivers`;
+
+            if (allDrivers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 2rem;">No drivers found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = allDrivers.map(driver => {
+                const driverDeliveries = allDeliveries.filter(d => d.driver_id === driver.user_id);
+                const completed = driverDeliveries.filter(d => d.status === 'delivered').length;
+                const inProgress = driverDeliveries.filter(d => d.status === 'in-transit').length;
+
+                return `
+                    <tr>
+                        <td><strong>${driver.full_name}</strong></td>
+                        <td>${driverDeliveries.length}</td>
+                        <td>${completed}</td>
+                        <td>${inProgress}</td>
+                        <td><span class="badge ${driver.status === 'active' ? 'badge-success' : 'badge-danger'}">${driver.status}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+</html>

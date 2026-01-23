@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Dashboard - SwiftTrack Pro</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header customer">
+        <div class="header-content">
+            <div class="header-left">
+                <div class="logo">🛍️</div>
+                <div class="header-title">
+                    <h1>Customer Portal</h1>
+                    <p>Manage Your Deliveries</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="user-info" id="userInfo">
+                    <div class="user-name">Loading...</div>
+                    <div class="user-role">Customer</div>
+                </div>
+                <button class="btn-logout" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Quick Actions -->
+        <div class="stats-grid">
+            <div class="stat-card customer" style="cursor: pointer;" onclick="openBookingModal()">
+                <div class="stat-icon">📦</div>
+                <div class="stat-label">Book New Delivery</div>
+                <div class="stat-value" style="font-size: 1.25rem;">Click Here</div>
+            </div>
+            <div class="stat-card customer">
+                <div class="stat-icon">🚚</div>
+                <div class="stat-label">Active Deliveries</div>
+                <div class="stat-value" id="activeCount">0</div>
+            </div>
+            <div class="stat-card customer">
+                <div class="stat-icon">✅</div>
+                <div class="stat-label">Delivered</div>
+                <div class="stat-value" id="deliveredCount">0</div>
+            </div>
+            <div class="stat-card customer">
+                <div class="stat-icon">📊</div>
+                <div class="stat-label">Total Orders</div>
+                <div class="stat-value" id="totalCount">0</div>
+            </div>
+        </div>
+
+        <!-- My Deliveries -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <div class="card-title-icon customer">📋</div>
+                    <span>My Deliveries</span>
+                </div>
+                <span class="badge badge-info" id="deliveryCount">0 Deliveries</span>
+            </div>
+            <div id="deliveriesContainer">
+                <p style="text-align: center; padding: 2rem; color: #6b7280;">
+                    Loading your deliveries...
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Book Delivery Modal -->
+    <div id="bookingModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Book New Delivery</h2>
+                <button class="modal-close" onclick="closeBookingModal()">&times;</button>
+            </div>
+            <form id="bookingForm">
+                <div class="form-group">
+                    <label class="form-label">Pickup Address *</label>
+                    <input type="text" id="pickupAddress" class="form-input" required placeholder="Enter pickup location">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Delivery Address *</label>
+                    <input type="text" id="deliveryAddress" class="form-input" required placeholder="Enter delivery location">
+                </div>
+                <div class="grid grid-2 gap-2">
+                    <div class="form-group">
+                        <label class="form-label">Package Type *</label>
+                        <input type="text" id="packageType" class="form-input" required placeholder="e.g., Electronics">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Weight (kg)</label>
+                        <input type="text" id="packageWeight" class="form-input" placeholder="e.g., 2.5">
+                    </div>
+                </div>
+                <div class="grid grid-2 gap-2">
+                    <div class="form-group">
+                        <label class="form-label">Contact Name *</label>
+                        <input type="text" id="contactName" class="form-input" required placeholder="Your name">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Contact Phone *</label>
+                        <input type="tel" id="contactPhone" class="form-input" required placeholder="+44 7700 900000">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Special Instructions</label>
+                    <textarea id="specialInstructions" class="form-textarea" placeholder="Any special delivery instructions..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Priority</label>
+                    <select id="priority" class="form-select">
+                        <option value="normal">Normal</option>
+                        <option value="high">High</option>
+                        <option value="urgent">Urgent</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary customer">Book Delivery</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeBookingModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tracking Details Modal -->
+    <div id="trackingModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Delivery Details</h2>
+                <button class="modal-close" onclick="closeTrackingModal()">&times;</button>
+            </div>
+            <div id="trackingDetails">
+                <!-- Details will be populated here -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeTrackingModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        let currentUser = null;
+        let myDeliveries = [];
+
+        // Check authentication
+        window.addEventListener('load', async function() {
+            currentUser = checkAuth();
+            if (!currentUser || currentUser.role !== 'customer') {
+                showNotification('Access denied. Customer only.', 'error');
+                setTimeout(() => logout(), 1500);
+                return;
+            }
+
+            // Display user info
+            document.getElementById('userInfo').innerHTML = `
+                <div class="user-name">${currentUser.full_name}</div>
+                <div class="user-role">Customer</div>
+            `;
+
+            // Load deliveries
+            await loadDeliveries();
+        });
+
+        async function loadDeliveries() {
+            try {
+                myDeliveries = await getCustomerDeliveries(currentUser.user_id);
+                displayDeliveries(myDeliveries);
+                updateStats(myDeliveries);
+            } catch (error) {
+                console.error('Error loading deliveries:', error);
+                showNotification('Error loading deliveries', 'error');
+            }
+        }
+
+        function updateStats(deliveries) {
+            const total = deliveries.length;
+            const delivered = deliveries.filter(d => d.status === 'delivered').length;
+            const active = deliveries.filter(d => d.status !== 'delivered').length;
+
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('deliveredCount').textContent = delivered;
+            document.getElementById('activeCount').textContent = active;
+        }
+
+        function displayDeliveries(deliveries) {
+            const container = document.getElementById('deliveriesContainer');
+            document.getElementById('deliveryCount').textContent = `${deliveries.length} Deliveries`;
+
+            if (deliveries.length === 0) {
+                container.innerHTML = `
+                    <p style="text-align: center; padding: 2rem; color: #6b7280;">
+                        No deliveries yet. <a href="#" onclick="openBookingModal(); return false;" style="color: #6366f1; font-weight: 600;">Book your first delivery!</a>
+                    </p>
+                `;
+                return;
+            }
+
+            container.innerHTML = deliveries.map(delivery => `
+                <div class="delivery-card" onclick="openTrackingModal('${delivery.delivery_id}')">
+                    <div class="delivery-header">
+                        <div class="delivery-id">${delivery.delivery_id}</div>
+                        <span class="badge ${getStatusBadgeClass(delivery.status)}">${delivery.status.replace('-', ' ').toUpperCase()}</span>
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <div style="font-size: 0.875rem; color: #6b7280;">Tracking: <strong>${delivery.tracking_number}</strong></div>
+                        <div style="font-size: 0.875rem; color: #6b7280;">${delivery.package_type} • ${delivery.weight}</div>
+                    </div>
+                    <div class="delivery-body">
+                        <div class="delivery-info">
+                            <div class="delivery-info-icon">📍</div>
+                            <div>
+                                <div class="delivery-info-label">Pickup Location</div>
+                                <div class="delivery-info-value">${delivery.pickup_address.substring(0, 40)}...</div>
+                            </div>
+                        </div>
+                        <div class="delivery-info">
+                            <div class="delivery-info-icon">🏠</div>
+                            <div>
+                                <div class="delivery-info-label">Delivery Location</div>
+                                <div class="delivery-info-value">${delivery.delivery_address.substring(0, 40)}...</div>
+                            </div>
+                        </div>
+                        <div class="delivery-info">
+                            <div class="delivery-info-icon">📅</div>
+                            <div>
+                                <div class="delivery-info-label">Estimated Delivery</div>
+                                <div class="delivery-info-value">${formatDate(delivery.estimated_delivery)}</div>
+                            </div>
+                        </div>
+                        <div class="delivery-info">
+                            <div class="delivery-info-icon">🚚</div>
+                            <div>
+                                <div class="delivery-info-label">Driver</div>
+                                <div class="delivery-info-value">${delivery.driver_name || 'Not assigned yet'}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openBookingModal() {
+            document.getElementById('bookingModal').classList.add('show');
+        }
+
+        function closeBookingModal() {
+            document.getElementById('bookingModal').classList.remove('show');
+            document.getElementById('bookingForm').reset();
+        }
+
+        document.getElementById('bookingForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const deliveryData = {
+                customer_id: currentUser.user_id,
+                customer_name: currentUser.full_name,
+                pickup_address: document.getElementById('pickupAddress').value,
+                delivery_address: document.getElementById('deliveryAddress').value,
+                package_type: document.getElementById('packageType').value,
+                weight: document.getElementById('packageWeight').value || 'N/A',
+                special_notes: document.getElementById('specialInstructions').value,
+                priority: document.getElementById('priority').value,
+                estimated_delivery: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16).replace('T', ' ')
+            };
+
+            const result = await createDelivery(deliveryData);
+
+            if (result && result.success) {
+                showNotification(`Delivery booked successfully! Tracking: ${result.tracking_number}`, 'success');
+                closeBookingModal();
+                await loadDeliveries(); // Reload deliveries
+            } else {
+                showNotification(result.message || 'Failed to book delivery', 'error');
+            }
+        });
+
+        function openTrackingModal(deliveryId) {
+            const delivery = myDeliveries.find(d => d.delivery_id === deliveryId);
+            if (!delivery) return;
+
+            const details = document.getElementById('trackingDetails');
+            details.innerHTML = `
+                <div style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); padding: 1.5rem; border-radius: 12px; margin-bottom: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 0.25rem;">Tracking Number</div>
+                            <div style="font-size: 1.5rem; font-weight: 700; color: #6366f1;">${delivery.tracking_number}</div>
+                        </div>
+                        <span class="badge ${getStatusBadgeClass(delivery.status)}" style="font-size: 1rem; padding: 0.5rem 1rem;">
+                            ${delivery.status.replace('-', ' ').toUpperCase()}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="grid grid-2 gap-2" style="margin-bottom: 1.5rem;">
+                    <div style="background: #dcfce7; padding: 1rem; border-radius: 8px; border: 2px solid #86efac;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                            <span>📍</span>
+                            <span style="font-size: 0.875rem; font-weight: 600;">Pickup Location</span>
+                        </div>
+                        <div style="font-size: 0.875rem;">${delivery.pickup_address}</div>
+                    </div>
+                    <div style="background: #dbeafe; padding: 1rem; border-radius: 8px; border: 2px solid #93c5fd;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                            <span>🏠</span>
+                            <span style="font-size: 0.875rem; font-weight: 600;">Delivery Location</span>
+                        </div>
+                        <div style="font-size: 0.875rem;">${delivery.delivery_address}</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-2 gap-2" style="margin-bottom: 1.5rem;">
+                    <div style="background: #f3f4f6; padding: 1rem; border-radius: 8px;">
+                        <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 0.25rem;">Package Type</div>
+                        <div style="font-weight: 600;">${delivery.package_type}</div>
+                    </div>
+                    <div style="background: #f3f4f6; padding: 1rem; border-radius: 8px;">
+                        <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 0.25rem;">Weight</div>
+                        <div style="font-weight: 600;">${delivery.weight}</div>
+                    </div>
+                </div>
+
+                <div style="background: #fef3c7; padding: 1rem; border-radius: 8px; border: 2px solid #fde047; margin-bottom: 1.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                        <span>📅</span>
+                        <span style="font-size: 0.875rem; font-weight: 600;">Estimated Delivery</span>
+                    </div>
+                    <div style="font-weight: 600;">${formatDate(delivery.estimated_delivery)}</div>
+                </div>
+
+                ${delivery.driver_name ? `
+                <div class="grid grid-2 gap-2">
+                    <div style="background: #f3f4f6; padding: 1rem; border-radius: 8px;">
+                        <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 0.25rem;">👤 Driver</div>
+                        <div style="font-weight: 600;">${delivery.driver_name}</div>
+                    </div>
+                    ${delivery.driver_phone ? `
+                    <div style="background: #f3f4f6; padding: 1rem; border-radius: 8px;">
+                        <div style="font-size: 0.875rem; color: #6b7280; margin-bottom: 0.25rem;">📞 Contact</div>
+                        <div style="font-weight: 600;">${delivery.driver_phone}</div>
+                    </div>
+                    ` : ''}
+                </div>
+                ` : ''}
+
+                ${delivery.special_notes ? `
+                <div style="background: #f9fafb; padding: 1rem; border-radius: 8px; margin-top: 1rem; border-left: 4px solid #6366f1;">
+                    <div style="font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">📝 Special Instructions</div>
+                    <div style="font-size: 0.875rem;">${delivery.special_notes}</div>
+                </div>
+                ` : ''}
+            `;
+
+            document.getElementById('trackingModal').classList.add('show');
+        }
+
+        function closeTrackingModal() {
+            document.getElementById('trackingModal').classList.remove('show');
+        }
+
+        // Close modals when clicking outside
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.remove('show');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

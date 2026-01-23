@@ -1,0 +1,211 @@
+═══════════════════════════════════════════════════════════════════
+  SWIFTTRACK PRO - COPY-PASTE SETUP COMMANDS
+═══════════════════════════════════════════════════════════════════
+
+📋 STEP 1: CREATE FOLDER STRUCTURE
+═══════════════════════════════════════════════════════════════════
+
+Open Command Prompt (CMD) and copy-paste these commands:
+
+mkdir C:\SwiftTrackAPI
+mkdir C:\SwiftTrackAPI\frontend
+mkdir C:\SwiftTrackAPI\frontend\css
+mkdir C:\SwiftTrackAPI\frontend\js
+
+═══════════════════════════════════════════════════════════════════
+  STEP 2: INSTALL PYTHON PACKAGES
+═══════════════════════════════════════════════════════════════════
+
+cd C:\SwiftTrackAPI
+pip install flask openpyxl flask-cors
+
+═══════════════════════════════════════════════════════════════════
+  STEP 3: RUN FLASK API (After placing app.py)
+═══════════════════════════════════════════════════════════════════
+
+cd C:\SwiftTrackAPI
+python app.py
+
+✅ Keep this window open!
+✅ You should see: "Running on http://0.0.0.0:5000"
+
+═══════════════════════════════════════════════════════════════════
+  STEP 4: SETUP CLOUDFLARE TUNNEL
+═══════════════════════════════════════════════════════════════════
+
+Open NEW Command Prompt as Administrator:
+
+cd C:\
+cloudflared service install
+cloudflared tunnel login
+cloudflared tunnel create swifttrack-api
+
+✅ COPY THE TUNNEL ID that appears!
+
+═══════════════════════════════════════════════════════════════════
+  STEP 5: CREATE CONFIG.YML
+═══════════════════════════════════════════════════════════════════
+
+Location: C:\Users\YourUsername\.cloudflared\config.yml
+
+Replace <TUNNEL-ID> with your actual tunnel ID:
+
+---
+tunnel: <TUNNEL-ID>
+credentials-file: C:/Users/YourUsername/.cloudflared/<TUNNEL-ID>.json
+
+ingress:
+  - hostname: swifttrack.yourdomain.com
+    service: http://localhost:5000
+  - service: http_status:404
+---
+
+═══════════════════════════════════════════════════════════════════
+  STEP 6: RUN CLOUDFLARE TUNNEL
+═══════════════════════════════════════════════════════════════════
+
+cd C:\
+cloudflared tunnel run swifttrack-api
+
+✅ Keep this window open!
+✅ Your API is now accessible via Cloudflare tunnel!
+
+═══════════════════════════════════════════════════════════════════
+  STEP 7: FILE PLACEMENT CHECKLIST
+═══════════════════════════════════════════════════════════════════
+
+Download these files from Figma Make and place them:
+
+Backend Files (C:\SwiftTrackAPI\):
+□ app.py
+□ requirements.txt
+□ README.md
+
+Frontend Root (C:\SwiftTrackAPI\frontend\):
+□ login.html
+□ admin-dashboard.html
+□ manager-dashboard.html
+□ supplier-dashboard.html
+□ customer-dashboard.html
+□ driver-dashboard.html
+
+CSS Folder (C:\SwiftTrackAPI\frontend\css\):
+□ styles.css
+
+JS Folder (C:\SwiftTrackAPI\frontend\js\):
+□ api.js
+
+Excel File (Create manually in C:\SwiftTrackAPI\):
+□ swifttrack_data.xlsx
+
+═══════════════════════════════════════════════════════════════════
+  IMPORTANT: UPDATE API URL
+═══════════════════════════════════════════════════════════════════
+
+Before deploying to Netlify, update this line in api.js:
+
+Open: C:\SwiftTrackAPI\frontend\js\api.js
+Find line 3: const API_URL = 'http://localhost:5000';
+Change to: const API_URL = 'https://your-tunnel-url.trycloudflare.com';
+
+═══════════════════════════════════════════════════════════════════
+  TESTING LOCALLY (Before Cloudflare)
+═══════════════════════════════════════════════════════════════════
+
+1. Make sure Flask API is running (python app.py)
+2. Open: C:\SwiftTrackAPI\frontend\login.html
+3. Double-click to open in browser
+4. Login with: customer@swifttrack.com / customer123
+
+═══════════════════════════════════════════════════════════════════
+  COMMON ERRORS & SOLUTIONS
+═══════════════════════════════════════════════════════════════════
+
+ERROR: "pip is not recognized"
+SOLUTION: 
+- Reinstall Python with "Add to PATH" checked
+- Or use: python -m pip install flask openpyxl flask-cors
+
+ERROR: "python is not recognized"  
+SOLUTION:
+- Install Python from https://python.org
+- Check "Add Python to PATH" during installation
+
+ERROR: "Excel file not found"
+SOLUTION:
+- Ensure swifttrack_data.xlsx is in C:\SwiftTrackAPI\
+- Check file name spelling is exact
+
+ERROR: "Connection error" in frontend
+SOLUTION:
+- Ensure Flask API is running (python app.py)
+- Check API_URL in api.js matches your setup
+- For local testing: use http://localhost:5000
+- For Netlify: use https://your-tunnel-url.trycloudflare.com
+
+ERROR: "CORS error"
+SOLUTION:
+- Already fixed in app.py (flask-cors installed)
+- Make sure you installed: pip install flask-cors
+
+═══════════════════════════════════════════════════════════════════
+  WINDOWS MUST STAY OPEN
+═══════════════════════════════════════════════════════════════════
+
+For the system to work, keep these 2 CMD windows running:
+
+Window 1: Flask API
+-------------------
+cd C:\SwiftTrackAPI
+python app.py
+
+Window 2: Cloudflare Tunnel  
+---------------------------
+cd C:\
+cloudflare tunnel run swifttrack-api
+
+If you close them, your system stops working!
+If you restart PC, you must run these commands again!
+
+═══════════════════════════════════════════════════════════════════
+  OPTIONAL: RUN AS WINDOWS SERVICE (Advanced)
+═══════════════════════════════════════════════════════════════════
+
+To make Flask run automatically on Windows startup:
+
+1. Install NSSM (Non-Sucking Service Manager)
+2. Create service for Flask
+3. Create service for Cloudflare tunnel
+
+(This is advanced - ask for help if needed)
+
+═══════════════════════════════════════════════════════════════════
+  DEPLOYMENT TO NETLIFY
+═══════════════════════════════════════════════════════════════════
+
+1. Go to https://netlify.com
+2. Sign up (free)
+3. Click "Add new site" → "Deploy manually"
+4. Drag the entire "frontend" folder
+5. Wait 30 seconds
+6. Get your URL: https://swifttrack-pro-xyz.netlify.app
+
+═══════════════════════════════════════════════════════════════════
+  TEST YOUR DEPLOYMENT
+═══════════════════════════════════════════════════════════════════
+
+1. Open your Netlify URL
+2. You should see the SwiftTrack Pro login page
+3. Click on "Customer" role
+4. Enter: customer@swifttrack.com / customer123
+5. Click Login
+6. You should see the Customer Dashboard!
+
+If login works → SUCCESS! 🎉
+If you see "Connection error" → Check Flask API is running
+
+═══════════════════════════════════════════════════════════════════
+
+That's it! Your SwiftTrack Pro is now live! 🚀
+
+═══════════════════════════════════════════════════════════════════
